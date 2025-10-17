@@ -1,0 +1,99 @@
+# Mobile Security Platform Configuration
+
+# MobSF Configuration
+mobsf:
+  url: "http://localhost:8000"
+  api_key: "${MOBSF_API_KEY}"
+  timeout: 300
+  max_retries: 3
+
+# Jira Integration
+jira:
+  url: "${JIRA_URL}"
+  username: "${JIRA_USERNAME}"
+  api_token: "${JIRA_API_TOKEN}"
+  project_key: "${JIRA_PROJECT_KEY}"
+  issue_type: "Bug"
+  
+  # Field mappings
+  field_mappings:
+    severity_to_priority:
+      Critical: "Highest"
+      High: "High"
+      Medium: "Medium"
+      Low: "Low"
+      Info: "Lowest"
+    
+    labels:
+      - "security"
+      - "mobile-app"
+      - "automated-scan"
+
+# OWASP MASVS Configuration
+masvs:
+  version: "2.0"
+  compliance_threshold: 80  # Minimum compliance percentage
+  
+  # Categories to focus on
+  priority_categories:
+    - "MASVS-STORAGE"
+    - "MASVS-CRYPTO"
+    - "MASVS-AUTH"
+    - "MASVS-NETWORK"
+
+# Scan Configuration
+scan:
+  # File types to scan
+  supported_extensions:
+    - ".apk"
+    - ".ipa"
+  
+  # Directories to monitor
+  watch_directories:
+    - "mobile-apps/"
+    - "builds/"
+  
+  # Results retention
+  retention_days: 30
+  
+  # Severity thresholds for issue creation
+  issue_creation_thresholds:
+    individual_issues:
+      - "Critical"
+      - "High"
+    summary_issues:
+      - "Medium"
+      - "Low"
+      - "Info"
+
+# Reporting Configuration
+reporting:
+  formats:
+    - "json"
+    - "pdf"
+    - "html"
+  
+  # Report sections
+  sections:
+    - "executive_summary"
+    - "masvs_compliance"
+    - "detailed_findings"
+    - "recommendations"
+
+# Notification Configuration
+notifications:
+  enabled: true
+  
+  # Slack integration (optional)
+  slack:
+    webhook_url: "${SLACK_WEBHOOK_URL}"
+    channel: "#security-alerts"
+  
+  # Email notifications (optional)
+  email:
+    smtp_server: "${SMTP_SERVER}"
+    smtp_port: 587
+    username: "${EMAIL_USERNAME}"
+    password: "${EMAIL_PASSWORD}"
+    recipients:
+      - "security-team@company.com"

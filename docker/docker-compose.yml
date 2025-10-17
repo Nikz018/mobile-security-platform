@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  mobsf:
+    image: opensecurity/mobsf:latest
+    container_name: mobsf-security-scanner
+    ports:
+      - "8000:8000"
+    volumes:
+      - mobsf-data:/home/mobsf/.MobSF
+      - ./uploads:/home/mobsf/uploads
+      - ./reports:/home/mobsf/reports
+    environment:
+      - MOBSF_API_KEY=${MOBSF_API_KEY:-your_api_key_here}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  security-platform:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: mobile-security-platform
+    depends_on:
+      mobsf:
+        condition: service_healthy
+    volumes:
+      - ../mobile-apps:/app/mobile-apps
+      - ../scan-results:/app/scan-results
+      - ../configs:/app/configs
+    environment:
+      - MOBSF_URL=http://mobsf:8000
+      - MOBSF_API_KEY=${MOBSF_API_KEY}
+      - JIRA_URL=${JIRA_URL}
+      - JIRA_USERNAME=${JIRA_USERNAME}
+      - JIRA_API_TOKEN=${JIRA_API_TOKEN}
+      - JIRA_PROJECT_KEY=${JIRA_PROJECT_KEY}
+    command: ["python", "scripts/run_security_scan.py"]
+
+volumes:
+  mobsf-data:
+    driver: local

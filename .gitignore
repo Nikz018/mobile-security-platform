@@ -1,0 +1,61 @@
+# Environment files
+.env
+.env.local
+.env.production
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Scan results and reports
+scan-results/
+*.json
+*.pdf
+*.html
+jira_integration_results.json
+parsed-results.json
+masvs-mapped.json
+security-report.*
+
+# Mobile app files (optional - uncomment if you don't want to commit apps)
+# mobile-apps/*.apk
+# mobile-apps/*.ipa
+
+# Docker
+.docker/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/

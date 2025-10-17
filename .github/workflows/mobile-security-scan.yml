@@ -1,0 +1,116 @@
+name: Mobile Security Scan
+
+on:
+  push:
+    paths:
+      - '**.apk'
+      - '**.ipa'
+      - 'mobile-apps/**'
+  pull_request:
+    paths:
+      - '**.apk'
+      - '**.ipa'
+      - 'mobile-apps/**'
+  workflow_dispatch:
+    inputs:
+      app_path:
+        description: 'Path to mobile app file'
+        required: true
+        default: 'mobile-apps/'
+
+env:
+  MOBSF_API_KEY: ${{ secrets.MOBSF_API_KEY }}
+  JIRA_URL: ${{ secrets.JIRA_URL }}
+  JIRA_USERNAME: ${{ secrets.JIRA_USERNAME }}
+  JIRA_API_TOKEN: ${{ secrets.JIRA_API_TOKEN }}
+  JIRA_PROJECT_KEY: ${{ secrets.JIRA_PROJECT_KEY }}
+
+jobs:
+  security-scan:
+    runs-on: ubuntu-latest
+    
+    services:
+      mobsf:
+        image: opensecurity/mobsf:latest
+        ports:
+          - 8000:8000
+        volumes:
+          - mobsf-data:/home/mobsf/.MobSF
+        options: >-
+          --name mobsf-container
+          --health-cmd "curl -f http://localhost:8000 || exit 1"
+          --health-interval 30s
+          --health-timeout 10s
+          --health-retries 5
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.9'
+
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+
+    - name: Wait for MobSF to be ready
+      run: |
+        echo "Waiting for MobSF to start..."
+        timeout 300 bash -c 'until curl -f http://localhost:8000; do sleep 5; done'
+        echo "MobSF is ready!"
+
+    - name: Find mobile app files
+      id: find-apps
+      run: |
+        find . -name "*.apk" -o -name "*.ipa" > app_files.txt
+        if [ ! -s app_files.txt ]; then
+          echo "No APK or IPA files found"
+          exit 1
+        fi
+        echo "Found mobile app files:"
+        cat app_files.txt
+
+    - name: Run MobSF Security Scan
+      id: mobsf-scan
+      run: |
+        python scripts/mobsf_scanner.py --input-file app_files.txt --output-dir ./scan-results
+        echo "scan_completed=true" >> $GITHUB_OUTPUT
+
+    - name: Parse MobSF Results
+      if: steps.mobsf-scan.outputs.scan_completed == 'true'
+      run: |
+        python src/parsers/mobsf_parser.py --input-dir ./scan-results --output ./parsed-results.json
+
+    - name: Map to OWASP MASVS
+      run: |
+        python src/parsers/masvs_mapper.py --input ./parsed-results.json --output ./masvs-mapped.json
+
+    - name: Create Jira Issues
+      if: success()
+      run: |
+        python src/jira-integration/jira_client.py --input ./masvs-mapped.json --attach-reports ./scan-results
+
+    - name: Upload Scan Results
+      uses: actions/upload-artifact@v3
+      if: always()
+      with:
+        name: security-scan-results
+        path: |
+          ./scan-results/
+          ./parsed-results.json
+          ./masvs-mapped.json
+        retention-days: 30
+
+    - name: Generate Security Report
+      run: |
+        python scripts/generate_report.py --input ./masvs-mapped.json --output ./security-report.html
+
+    - name: Upload Security Report
+      uses: actions/upload-artifact@v3
+      with:
+        name: security-report
+        path: ./security-report.html
